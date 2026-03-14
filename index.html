@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEVILVIP444 · green glow chamber</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, monospace;
+        }
+
+        body {
+            min-height: 100vh;
+            background: black;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* ---------- glowing green particle canvas (background) ---------- */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none; /* so buttons stay clickable */
+        }
+
+        /* main panel – black with subtle green border (linear + stroke) */
+        .terminal-panel {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 960px;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(3px);
+            border: 2px solid #00ff2a;               /* glowing green stroke */
+            box-shadow: 0 0 20px #00ff2a, 0 0 40px #00ff2a inset;
+            border-radius: 36px 36px 28px 28px;
+            padding: 30px 24px 40px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            transition: 0.2s;
+        }
+
+        /* extra green linear overlay (glow) */
+        .terminal-panel::before {
+            content: "";
+            position: absolute;
+            top: -2px; left: -2px; right: -2px; bottom: -2px;
+            background: linear-gradient(145deg, #00ff2a20, transparent 60%);
+            border-radius: 38px;
+            pointer-events: none;
+            z-index: -1;
+            box-shadow: 0 0 60px #00ff2a40;
+        }
+
+        /* password banner — hidden by default */
+        .pass-guard {
+            background: #0f1a0f;
+            border: 1px solid #00ff2a;
+            border-radius: 80px;
+            padding: 12px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            color: #bbffbb;
+            text-shadow: 0 0 8px #00ff2a;
+            font-weight: 500;
+        }
+
+        .pass-guard input {
+            background: black;
+            border: 2px solid #00ff2a;
+            border-radius: 40px;
+            padding: 12px 20px;
+            font-size: 1.1rem;
+            color: #00ff2a;
+            outline: none;
+            width: 240px;
+            text-align: center;
+            letter-spacing: 2px;
+            font-weight: bold;
+            box-shadow: 0 0 15px #00ff2a;
+        }
+
+        .pass-guard button {
+            background: black;
+            border: 2px solid #00ff2a;
+            color: #00ff2a;
+            font-weight: bold;
+            padding: 12px 32px;
+            border-radius: 40px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            box-shadow: 0 0 12px #00ff2a;
+            transition: 0.2s;
+            text-transform: uppercase;
+        }
+
+        .pass-guard button:hover {
+            background: #00ff2a;
+            color: black;
+            box-shadow: 0 0 30px #00ff2a;
+        }
+
+        /* main content — dimmed until unlocked */
+        .content-locked {
+            opacity: 0.3;
+            pointer-events: none;
+            filter: blur(1px);
+            transition: 0.3s;
+        }
+
+        .content-unlocked {
+            opacity: 1;
+            pointer-events: all;
+            filter: blur(0);
+        }
+
+        /* two big textviews (id: TEXTVIEWI, TEXTVIEW2) */
+        .double-text {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .textview {
+            flex: 1 1 200px;
+            background: #031003;
+            border: 2px solid #00ff2a;
+            border-radius: 28px;
+            padding: 20px 10px;
+            text-align: center;
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: #00ff2a;
+            box-shadow: 0 0 25px #00ff2a, inset 0 0 10px #00ff2a;
+            text-transform: uppercase;
+            text-shadow: 0 0 15px #aaffaa;
+        }
+
+        #TEXTVIEWI::before { content: "🔓 "; }   /* little style */
+        #TEXTVIEW2::before { content: "⚡ "; }
+
+        /* third textview — result display */
+        .result-area {
+            background: black;
+            border: 3px solid #00ff2a;
+            border-radius: 48px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .result-label {
+            color: #00ff2a;
+            font-size: 1rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            opacity: 0.9;
+        }
+
+        #TEXTVIEW3 {
+            width: 100%;
+            background: #0f1f0f;
+            border: 1px solid #00ff2a;
+            border-radius: 48px;
+            padding: 24px 10px;
+            text-align: center;
+            font-size: 2.4rem;
+            font-weight: bold;
+            color: #ccffcc;
+            text-shadow: 0 0 25px #00ff2a, 0 0 45px #22ff22;
+            box-shadow: 0 0 30px #00ff2a inset;
+            word-break: break-word;
+        }
+
+        /* buttons */
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            justify-content: center;
+        }
+
+        .glow-btn {
+            background: black;
+            border: 3px solid #00ff2a;
+            color: #00ff2a;
+            font-weight: 800;
+            font-size: 1.5rem;
+            padding: 18px 42px;
+            border-radius: 60px;
+            box-shadow: 0 0 25px #00ff2a, 0 0 40px #00ff2a inset;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            cursor: pointer;
+            transition: 0.2s;
+            flex: 1 0 auto;
+        }
+
+        .glow-btn:hover {
+            background: #00ff2a;
+            color: black;
+            box-shadow: 0 0 60px #22ff22;
+        }
+
+        /* listview (history) */
+        .history-container {
+            background: #051005;
+            border: 2px solid #00ff2a;
+            border-radius: 32px;
+            padding: 20px 12px;
+            box-shadow: 0 0 30px #00ff2a;
+        }
+
+        .history-title {
+            color: #88ff88;
+            font-size: 1.2rem;
+            margin-left: 16px;
+            letter-spacing: 2px;
+        }
+
+        #listView {
+            list-style: none;
+            background: #010801;
+            border-radius: 28px;
+            padding: 12px 16px;
+            max-height: 170px;
+            overflow-y: auto;
+            border: 1px solid #33ff33;
+            box-shadow: inset 0 0 30px #00ff2a40;
+        }
+
+        #listView li {
+            color: #00ff2a;
+            font-size: 1.3rem;
+            font-weight: 500;
+            padding: 8px 10px;
+            margin: 6px 0;
+            border-bottom: 1px dashed #33ff3360;
+            text-shadow: 0 0 6px #00ff2a;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* small green detail */
+        .footnote {
+            text-align: center;
+            color: #11aa11;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- GLOWING GREEN PARTICLES CANVAS (BACKGROUND) -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- MAIN UI PANEL (LINEAR OVERLAY + STROKE) -->
+    <div class="terminal-panel">
+        <!-- password guardian : DEVILVIP444 -->
+        <div class="pass-guard">
+            <span style="font-size: 1.3rem;">🔐 UNLOCK WITH PASSWORD</span>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <input type="password" id="passwordInput" placeholder="********" value="">
+                <button id="unlockBtn">UNLOCK</button>
+            </div>
+        </div>
+
+        <!-- all interactive views (locked by default) -->
+        <div id="appContent" class="content-locked">
+            <!-- two primary textviews: TEXTVIEWI and TEXTVIEW2 -->
+            <div class="double-text">
+                <div class="textview" id="TEXTVIEWI">TEXTVIEW I</div>
+                <div class="textview" id="TEXTVIEW2">TEXTVIEW II</div>
+            </div>
+
+            <!-- textview3 (random result) -->
+            <div class="result-area">
+                <span class="result-label">⚡ RANDOM RESULT ⚡</span>
+                <div id="TEXTVIEW3">?</div>
+            </div>
+
+            <!-- two action buttons -->
+            <div class="action-row">
+                <button class="glow-btn" id="checkResultBtn">CHECK RESULT</button>
+                <button class="glow-btn" id="historyBtn">HISTORY</button>
+            </div>
+
+            <!-- listView (history log) -->
+            <div class="history-container">
+                <div class="history-title">📋 RESULT HISTORY</div>
+                <ul id="listView">
+                    <li>✨ press CHECK RESULT</li>
+                </ul>
+            </div>
+            <div class="footnote">[ GREEN GLOW MODE ] // DEVILVIP444</div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // -------------------------------------------------------------
+            // PASSWORD PROTECTION (case-sensitive, exactly DEVILVIP444)
+            // -------------------------------------------------------------
+            const passwordInput = document.getElementById('passwordInput');
+            const unlockBtn = document.getElementById('unlockBtn');
+            const appContent = document.getElementById('appContent');
+            const CORRECT_PASSWORD = "DEVILVIP444";
+
+            function unlockApp() {
+                appContent.classList.remove('content-locked');
+                appContent.classList.add('content-unlocked');
+                // optional visual feedback on input
+                passwordInput.style.borderColor = '#00ff2a';
+            }
+
+            function lockApp() {
+                appContent.classList.remove('content-unlocked');
+                appContent.classList.add('content-locked');
+            }
+
+            unlockBtn.addEventListener('click', function() {
+                if (passwordInput.value === CORRECT_PASSWORD) {
+                    unlockApp();
+                } else {
+                    alert('❌ WRONG PASSWORD · ACCESS DENIED');
+                    lockApp();
+                    passwordInput.value = '';
+                    passwordInput.style.borderColor = '#ff5555';
+                    setTimeout(() => passwordInput.style.borderColor = '#00ff2a', 300);
+                }
+            });
+
+            // initial lock (already locked via class)
+            lockApp();
+
+            // small easter egg: if user hits enter in password field
+            passwordInput.addEventListener('keypress', (e) => {
+                if(e.key === 'Enter') unlockBtn.click();
+            });
+
+            // -------------------------------------------------------------
+            // TEXTVIEW references
+            const tv1 = document.getElementById('TEXTVIEWI');
+            const tv2 = document.getElementById('TEXTVIEW2');
+            const tv3 = document.getElementById('TEXTVIEW3');
+            const listView = document.getElementById('listView');
+
+            // Set initial content (they also contain text, but we add extra password hint)
+            tv1.innerText = '🔒 LOCKED';
+            tv2.innerText = '🔒 LOCKED';
+            tv3.innerText = '???';
+
+            // but we update them when unlocked + also every check result
+            function updateTextViewsWithUnlockMessage() {
+                if (appContent.classList.contains('content-unlocked')) {
+                    tv1.innerText = 'UNLOCKED ✓';
+                    tv2.innerText = 'GREEN ZONE';
+                } else {
+                    tv1.innerText = '🔒 LOCKED';
+                    tv2.innerText = '🔒 LOCKED';
+                }
+            }
+            // listen to unlock
+            unlockBtn.addEventListener('click', function() {
+                if (passwordInput.value === CORRECT_PASSWORD) {
+                    setTimeout(() => {
+                        updateTextViewsWithUnlockMessage();
+                    }, 10);
+                }
+            });
+
+            // also if already unlocked by mistake? we re-check
+            updateTextViewsWithUnlockMessage();
+
+            // -------------------------------------------------------------
+            // RANDOM RESULT & LIST HISTORY
+            let historyArray = ['✨ system ready'];
+
+            function renderList() {
+                listView.innerHTML = '';
+                if (historyArray.length === 0) {
+                    let li = document.createElement('li');
+                    li.textContent = '⚡ no results';
+                    listView.appendChild(li);
+                } else {
+                    historyArray.slice().reverse().forEach((item, index) => { // show newest first
+                        let li = document.createElement('li');
+                        li.textContent = item;
+                        listView.appendChild(li);
+                    });
+                }
+            }
+
+            function addResultToHistory(resultText) {
+                const timestamp = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                const entry = `[${timestamp}] → ${resultText}`;
+                historyArray.push(entry);
+                if (historyArray.length > 12) historyArray.shift(); // keep last 12
+                renderList();
+            }
+
+            // generate random result (big random string or number)
+            function generateRandomResult() {
+                const rand = Math.random();
+                if (rand < 0.33) {
+                    return (Math.floor(Math.random() * 9000) + 1000).toString(); // 4-digit
+                } else if (rand < 0.66) {
+                    return '0x' + Math.floor(Math.random()*16777215).toString(16).toUpperCase().padStart(6,'0');
+                } else {
+                    const words = ['GREEN','GLOW','VIP','444','DEVIL','BYTE','CORE','NEO'];
+                    return words[Math.floor(Math.random() * words.length)] + (Math.floor(Math.random()*100));
+                }
+            }
+
+            // BUTTON: CHECK RESULT
+            document.getElementById('checkResultBtn').addEventListener('click', function() {
+                if (!appContent.classList.contains('content-unlocked')) {
+                    alert('🔐 UNLOCK FIRST USING PASSWORD: DEVILVIP444');
+                    return;
+                }
+
+                // generate fresh random
+                const newResult = generateRandomResult();
+                tv3.innerText = newResult;
+
+                // update textview1 & textview2 with extra dynamic info (as requested)
+                tv1.innerText = `R:${newResult.substring(0,6)}`;   // show snippet on textview I
+                tv2.innerText = `#${Math.floor(Math.random()*1000)}`; // random glow id
+
+                // store in list (the random result)
+                addResultToHistory(newResult);
+            });
+
+            // BUTTON: HISTORY (just shows list, but we also can add a dummy entry? Better just visual focus)
+            document.getElementById('historyBtn').addEventListener('click', function() {
+                if (!appContent.classList.contains('content-unlocked')) {
+                    alert('🔐 UNLOCK WITH PASSWORD FIRST');
+                    return;
+                }
+                // highlight list view by quick animation
+                listView.style.transition = '0.2s';
+                listView.style.boxShadow = '0 0 35px #00ff2a, inset 0 0 25px #00ff2a';
+                setTimeout(() => listView.style.boxShadow = 'inset 0 0 30px #00ff2a40', 200);
+                // optionally add system entry to history
+                addResultToHistory('📜 HISTORY CHECK');
+            });
+
+            // initial render list
+            renderList();
+
+            // -------------------------------------------------------------
+            // GLOWING GREEN PARTICLES (canvas animation)
+            // -------------------------------------------------------------
+            const canvas = document.getElementById('particle-canvas');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            let particles = [];
+
+            function initParticles() {
+                const particleCount = 80;
+                particles = [];
+                for (let i = 0; i < particleCount; i++) {
+                    particles.push({
+                        x: Math.random(),
+                        y: Math.random(),
+                        size: Math.random() * 4 + 1.5,      // 1.5px to 5.5px
+                        speedX: (Math.random() - 0.5) * 0.002,
+                        speedY: (Math.random() - 0.5) * 0.002,
+                        glow: Math.random() * 0.7 + 0.3,
+                    });
+                }
+            }
+
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            function drawParticles() {
+                ctx.clearRect(0, 0, width, height);
+                // green glow with radial blur (using multiple shadow)
+                ctx.shadowColor = '#33ff33';
+                ctx.shadowBlur = 22;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+
+                for (let p of particles) {
+                    // update position (wrap around)
+                    p.x += p.speedX;
+                    p.y += p.speedY;
+                    if (p.x < 0) p.x = 1;
+                    if (p.x > 1) p.x = 0;
+                    if (p.y < 0) p.y = 1;
+                    if (p.y > 1) p.y = 0;
+
+                    const xPos = p.x * width;
+                    const yPos = p.y * height;
+
+                    // multiple layers of green
+                    ctx.beginPath();
+                    // core bright green
+                    ctx.arc(xPos, yPos, p.size * 1.3, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(100, 255, 100, ${p.glow})`;
+                    ctx.fill();
+
+                    // extra outer glow with bigger blur
+                    ctx.shadowBlur = 32;
+                    ctx.beginPath();
+                    ctx.arc(xPos, yPos, p.size * 0.8, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(200, 255, 150, 0.8)`;
+                    ctx.fill();
+
+                    // small sharp point
+                    ctx.shadowBlur = 18;
+                    ctx.beginPath();
+                    ctx.arc(xPos, yPos, p.size * 0.3, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ccffcc';
+                    ctx.fill();
+                }
+
+                // reset shadow to avoid heavy blur on next frame
+                ctx.shadowBlur = 0;
+                ctx.shadowColor = 'transparent';
+                requestAnimationFrame(drawParticles);
+            }
+
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+            });
+
+            // start particle system
+            resizeCanvas();
+            initParticles();
+            drawParticles();
+
+            // on unlock, we also refresh particles (just for fun)
+            unlockBtn.addEventListener('click', function() {
+                if (passwordInput.value === CORRECT_PASSWORD) {
+                    // add a flash of particles
+                    for (let i = 0; i < 10; i++) {
+ 
